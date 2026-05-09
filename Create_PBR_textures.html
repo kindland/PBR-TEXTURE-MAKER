@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>PBR Material Generator - Texture Forge</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        /* UI Panel */
+        .ui-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 340px;
+            max-height: calc(100% - 40px);
+            overflow-y: auto;
+            background: rgba(20, 20, 30, 0.92);
+            backdrop-filter: blur(12px);
+            border-radius: 20px;
+            padding: 18px;
+            color: #f0f0f0;
+            border: 1px solid rgba(255,255,255,0.2);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+            z-index: 10;
+            font-size: 13px;
+            scrollbar-width: thin;
+            pointer-events: auto;
+        }
+        
+        .ui-panel::-webkit-scrollbar {
+            width: 5px;
+        }
+        .ui-panel::-webkit-scrollbar-track {
+            background: #1e1e2a;
+            border-radius: 10px;
+        }
+        .ui-panel::-webkit-scrollbar-thumb {
+            background: #ffaa66;
+            border-radius: 10px;
+        }
+        
+        h2 {
+            margin: 0 0 8px 0;
+            font-size: 1.5rem;
+            text-align: center;
+            background: linear-gradient(135deg, #ffaa66, #dd88ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        
+        .subsection {
+            background: rgba(0,0,0,0.45);
+            border-radius: 14px;
+            padding: 12px;
+            margin-bottom: 16px;
+            border-left: 3px solid #ffaa66;
+        }
+        
+        .subsection h3 {
+            margin: 0 0 10px 0;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .file-input-area {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            background: #3a6ea5;
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s ease;
+            font-size: 0.85rem;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        
+        button.primary {
+            background: #ff9944;
+            color: #1e1e2a;
+        }
+        
+        button.primary:hover {
+            background: #ffbb66;
+            transform: scale(1.02);
+        }
+        
+        button.success {
+            background: #2c8c5a;
+        }
+        
+        button.success:hover {
+            background: #3eaa6e;
+        }
+        
+        button:hover {
+            background: #2c5a8c;
+            transform: scale(1.02);
+        }
+        
+        .slider-container {
+            margin-bottom: 12px;
+        }
+        
+        .slider-container label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+            background: #3a3a4a;
+            height: 4px;
+            border-radius: 5px;
+        }
+        
+        .value-display {
+            color: #ffaa66;
+            font-weight: bold;
+        }
+        
+        .note {
+            font-size: 0.7rem;
+            text-align: center;
+            margin-top: 12px;
+            opacity: 0.7;
+        }
+        
+        .status {
+            background: #1e1e2e;
+            border-radius: 20px;
+            padding: 6px 12px;
+            text-align: center;
+            font-size: 0.75rem;
+            margin-bottom: 12px;
+            color: #aaffdd;
+        }
+        
+        hr {
+            border-color: #555;
+            margin: 12px 0;
+        }
+        
+        .flex-row {
+            display: flex;
+            gap: 12px;
+            margin-top: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .download-group {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        
+        @media (max-width: 700px) {
+            .ui-panel {
+                width: 280px;
+                top: 10px;
+                right: 10px;
+                max-height: 85%;
+                padding: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="ui-panel">
+        <h2>⚡ PBR Material Forge</h2>
+        <div class="status" id="statusMsg">✨ Ready | Load a texture to begin</div>
+        
+        <div class="subsection">
+            <h3>📁 Import Base Texture</h3>
+            <div class="file-input-area">
+                <button id="browseBtn">📂 Browse Image</button>
+                <input type="file" id="fileInput" accept="image/jpeg,image/png,image/jpg,image/webp" style="display: none;">
+            </div>
+            <div class="note">Preserves original resolution up to 2048px</div>
+        </div>
+        
+        <div class="subsection">
+            <h3>✨ Generate & Export</h3>
+            <div class="download-group">
+                <button id="generateBtn" class="primary">🔥 Generate Materials</button>
+                <button id="downloadAllBtn" class="success">💾 Download All Maps</button>
+            </div>
+        </div>
+        
+        <div class="subsection">
+            <h3>🎨 Albedo</h3>
+            <div class="slider-container">
+                <label>Saturation <span id="satVal" class="value-display">1.00</span></label>
+                <input type="range" id="saturationSlider" min="0" max="2" step="0.01" value="1.0">
+            </div>
+        </div>
+        
+        <div class="subsection">
+            <h3>✨ Roughness / Shine</h3>
+            <div class="slider-container">
+                <label>Roughness <span id="roughVal" class="value-display">0.50</span></label>
+                <input type="range" id="roughnessSlider" min="0" max="1" step="0.01" value="0.5">
+            </div>
+            <div class="slider-container">
+                <label>Shine Boost <span id="shineVal" class="value-display">0.30</span></label>
+                <input type="range" id="shineSlider" min="0" max="1" step="0.01" value="0.3">
+            </div>
+        </div>
+        
+        <div class="subsection">
+            <h3>🧲 Metallic</h3>
+            <div class="slider-container">
+                <label>Metalness <span id="metalVal" class="value-display">0.70</span></label>
+                <input type="range" id="metallicSlider" min="0" max="1" step="0.01" value="0.7">
+            </div>
+        </div>
+        
+        <div class="subsection">
+            <h3>🗺️ Normal Map</h3>
+            <div class="slider-container">
+                <label>Strength <span id="normStrVal" class="value-display">1.00</span></label>
+                <input type="range" id="normalStrength" min="0" max="2.5" step="0.01" value="1.0">
+            </div>
+            <div class="flex-row">
+                <label style="flex:1"><input type="checkbox" id="invertGreenCheckbox"> Invert Green (OpenGL ↔ DirectX)</label>
+            </div>
+            <div class="slider-container">
+                <label>Small Details <span id="smallDetVal" class="value-display">0.50</span></label>
+                <input type="range" id="smallDetail" min="0" max="1" step="0.01" value="0.5">
+            </div>
+            <div class="slider-container">
+                <label>Medium Details <span id="medDetVal" class="value-display">0.50</span></label>
+                <input type="range" id="mediumDetail" min="0" max="1" step="0.01" value="0.5">
+            </div>
+            <div class="slider-container">
+                <label>Large Details <span id="largeDetVal" class="value-display">0.50</span></label>
+                <input type="range" id="largeDetail" min="0" max="1" step="0.01" value="0.5">
+            </div>
+            <div class="slider-container">
+                <label>Blur (Smooth) <span id="blurVal" class="value-display">0.0</span></label>
+                <input type="range" id="blurSlider" min="0" max="3" step="0.1" value="0">
+            </div>
+        </div>
+        
+        <div class="note">
+            💡 Real-time preview updates when sliders change.<br>
+            Sphere model with OrbitControls (drag to rotate).
+        </div>
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        
+        // --- Setup Scene
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0a0a1a);
+        scene.environment = null;
+        
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(2, 1.5, 3);
+        camera.lookAt(0, 0, 0);
+        
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.3;
+        document.body.appendChild(renderer.domElement);
+        
+        // Controls with auto-rotate optional
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.autoRotate = true;
+        controls.autoRotateSpeed = 1.2;
+        controls.enableZoom = true;
+        controls.enablePan = true;
+        
+        // --- Lighting
+        const ambientLight = new THREE.AmbientLight(0x404060);
+        scene.add(ambientLight);
+        const mainLight = new THREE.DirectionalLight(0xffffff, 1.2);
+        mainLight.position.set(2, 3, 1.5);
+        scene.add(mainLight);
+        const fillLight = new THREE.PointLight(0x6688aa, 0.5);
+        fillLight.position.set(0, -1, 1);
+        scene.add(fillLight);
+        const backLight = new THREE.PointLight(0xffaa66, 0.6);
+        backLight.position.set(-1, 1, -2);
+        scene.add(backLight);
+        const rimLight = new THREE.PointLight(0xff8866, 0.5);
+        rimLight.position.set(1.5, 0.5, -1.5);
+        scene.add(rimLight);
+        
+        // Helper: add a subtle grid floor
+        const gridHelper = new THREE.GridHelper(5, 20, 0x88aaff, 0x335588);
+        gridHelper.position.y = -1.2;
+        scene.add(gridHelper);
+        
+        // --- Main Preview Mesh: Sphere with UVs
+        let currentMesh = null;
+        
+        function createPreviewMesh(material) {
+            if (currentMesh) {
+                scene.remove(currentMesh);
+                if (currentMesh.geometry) currentMesh.geometry.dispose();
+                if (currentMesh.material) currentMesh.material.dispose();
+            }
+            // High resolution sphere for best preview
+            const geometry = new THREE.SphereGeometry(0.9, 128, 128);
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.position.set(0, 0.1, 0);
+            scene.add(mesh);
+            currentMesh = mesh;
+            return mesh;
+        }
+        
+        // --- Global state
+        let originalImageData = null;      // Stores ImageData (original resolution)
+        let currentTextureWidth = 512;
+        let currentTextureHeight = 512;
+        let currentGeneratedMaps = null;   // store map ImageData for downloading
+        
+        // DOM Elements
+        const browseBtn = document.getElementById('browseBtn');
+        const fileInput = document.getElementById('fileInput');
+        const generateBtn = document.getElementById('generateBtn');
+        const downloadAllBtn = document.getElementById('downloadAllBtn');
+        const satSlider = document.getElementById('saturationSlider');
+        const roughSlider = document.getElementById('roughnessSlider');
+        const shineSlider = document.getElementById('shineSlider');
+        const metallicSlider = document.getElementById('metallicSlider');
+        const normalStrengthSlider = document.getElementById('normalStrength');
+        const invertGreenCheck = document.getElementById('invertGreenCheckbox');
+        const smallDetailSlider = document.getElementById('smallDetail');
+        const mediumDetailSlider = document.getElementById('mediumDetail');
+        const largeDetailSlider = document.getElementById('largeDetail');
+        const blurSlider = document.getElementById('blurSlider');
+        
+        const statusDiv = document.getElementById('statusMsg');
+        
+        // Value displays
+        function updateUIValues() {
+            document.getElementById('satVal').innerText = parseFloat(satSlider.value).toFixed(2);
+            document.getElementById('roughVal').innerText = parseFloat(roughSlider.value).toFixed(2);
+            document.getElementById('shineVal').innerText = parseFloat(shineSlider.value).toFixed(2);
+            document.getElementById('metalVal').innerText = parseFloat(metallicSlider.value).toFixed(2);
+            document.getElementById('normStrVal').innerText = parseFloat(normalStrengthSlider.value).toFixed(2);
+            document.getElementById('smallDetVal').innerText = parseFloat(smallDetailSlider.value).toFixed(2);
+            document.getElementById('medDetVal').innerText = parseFloat(mediumDetailSlider.value).toFixed(2);
+            document.getElementById('largeDetVal').innerText = parseFloat(largeDetailSlider.value).toFixed(2);
+            document.getElementById('blurVal').innerText = parseFloat(blurSlider.value).toFixed(1);
+        }
+        
+        // Load image and get ImageData preserving aspect ratio but fit to power of two (max 1024 for performance, but keep original size for export)
+        function loadImageAndGetData(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        // Keep original resolution for quality, but limit to max 1024 for processing speed
+                        let width = img.width;
+                        let height = img.height;
+                        const maxDim = 1024;
+                        if (width > maxDim || height > maxDim) {
+                            const ratio = Math.min(maxDim / width, maxDim / height);
+                            width = Math.floor(width * ratio);
+                            height = Math.floor(height * ratio);
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        const imgData = ctx.getImageData(0, 0, width, height);
+                        resolve({ imgData, originalWidth: img.width, originalHeight: img.height });
+                    };
+                    img.onerror = reject;
+                    img.src = e.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+        
+        // --- Core Image Processing Functions
+        
+        // Convolution helper
+        function applyConvolution(input, w, h, kernel, ksize) {
+            const output = new Float32Array(w * h);
+            const offset = Math.floor(ksize / 2);
+            for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                    let val = 0;
+                    for (let ky = 0; ky < ksize; ky++) {
+                        for (let kx = 0; kx < ksize; kx++) {
+                            const px = x + kx - offset;
+                            const py = y + ky - offset;
+                            if (px >= 0 && px < w && py >= 0 && py < h) {
+                                val += input[py * w + px] * kernel[ky * ksize + kx];
+                            }
+                        }
+                    }
+                    output[y * w + x] = val;
+                }
+            }
+            return output;
+        }
+        
+        function gaussianKernel(size, sigma) {
+            const kernel = new Array(size * size);
+            let sum = 0;
+            const center = Math.floor(size / 2);
+            for (let i = 0; i < size; i++) {
+                for (let j = 0; j < size; j++) {
+                    const dx = i - center;
+                    const dy = j - center;
+                    const val = Math.exp(-(dx * dx + dy * dy) / (2 * sigma * sigma));
+                    kernel[i * size + j] = val;
+                    sum += val;
+                }
+            }
+            for (let i = 0; i < kernel.length; i++) kernel[i] /= sum;
+            return kernel;
+        }
+        
+        // Advanced Normal Map with multi-scale details
+        function generateNormalMap(imageData, strength, invertGreen, smallAmt, mediumAmt, largeAmt, blurAmount) {
+            const w = imageData.width, h = imageData.height;
+            const data = imageData.data;
+            const outData = new Uint8ClampedArray(w * h * 4);
+            
+            // Luminance as height
+            const luminance = new Float32Array(w * h);
+            for (let i = 0; i < w * h; i++) {
+                const r = data[i * 4];
+                const g = data[i * 4 + 1];
+                const b = data[i * 4 + 2];
+                luminance[i] = (r * 0.299 + g * 0.587 + b * 0.114) / 255.0;
+            }
+            
+            let heightMap = luminance.slice();
+            
+            // Multi-scale details
+            let detailHeight = new Float32Array(w * h).fill(0);
+            
+            if (smallAmt > 0) {
+                const laplacianKernel = [0, -1, 0, -1, 4, -1, 0, -1, 0];
+                const highFreq = applyConvolution(luminance, w, h, laplacianKernel, 3);
+                for (let i = 0; i < w * h; i++) detailHeight[i] += highFreq[i] * smallAmt * 0.6;
+            }
+            if (mediumAmt > 0) {
+                const blurKernel = gaussianKernel(5, 1.2);
+                const blurred = applyConvolution(luminance, w, h, blurKernel, 5);
+                for (let i = 0; i < w * h; i++) detailHeight[i] += (luminance[i] - blurred[i]) * mediumAmt;
+            }
+            if (largeAmt > 0) {
+                const largeBlurKer = gaussianKernel(9, 2.2);
+                const largeBlurred = applyConvolution(luminance, w, h, largeBlurKer, 9);
+                for (let i = 0; i < w * h; i++) detailHeight[i] += (largeBlurred[i] - 0.5) * largeAmt * 0.7;
+            }
+            
+            for (let i = 0; i < w * h; i++) {
+                let val = heightMap[i] + detailHeight[i];
+                heightMap[i] = Math.min(Math.max(val, 0), 1.0);
+            }
+            
+            // Apply blur if needed
+            if (blurAmount > 0.2) {
+                const blurRad = Math.max(3, Math.floor(blurAmount * 1.5) | 1);
+                const blurKer = gaussianKernel(blurRad, blurAmount * 0.8);
+                heightMap = applyConvolution(heightMap, w, h, blurKer, blurRad);
+            }
+            
+            // Sobel
+            for (let y = 1; y < h - 1; y++) {
+                for (let x = 1; x < w - 1; x++) {
+                    const idx = y * w + x;
+                    const tl = heightMap[(y - 1) * w + (x - 1)];
+                    const tc = heightMap[(y - 1) * w + x];
+                    const tr = heightMap[(y - 1) * w + (x + 1)];
+                    const ml = heightMap[y * w + (x - 1)];
+                    const mr = heightMap[y * w + (x + 1)];
+                    const bl = heightMap[(y + 1) * w + (x - 1)];
+                    const bc = heightMap[(y + 1) * w + x];
+                    const br = heightMap[(y + 1) * w + (x + 1)];
+                    
+                    const dx = (tr + 2 * mr + br) - (tl + 2 * ml + bl);
+                    const dy = (bl + 2 * bc + br) - (tl + 2 * tc + tr);
+                    
+                    let nx = dx, ny = dy, nz = 1.0;
+                    let len = Math.sqrt(nx * nx + ny * ny + nz * nz);
+                    if (len > 0.0001) {
+                        nx /= len;
+                        ny /= len;
+                        nz /= len;
+                    }
+                    
+                    nx *= strength;
+                    ny *= strength;
+                    len = Math.sqrt(nx * nx + ny * ny + nz * nz);
+                    if (len > 0.0001) {
+                        nx /= len;
+                        ny /= len;
+                        nz /= len;
+                    }
+                    
+                    let r = (nx * 0.5 + 0.5) * 255;
+                    let g = (ny * 0.5 + 0.5) * 255;
+                    const bVal = nz * 255;
+                    
+                    if (invertGreen) g = 255 - g;
+                    
+                    outData[idx * 4] = r;
+                    outData[idx * 4 + 1] = g;
+                    outData[idx * 4 + 2] = bVal;
+                    outData[idx * 4 + 3] = 255;
+                }
+            }
+            // border fill
+            for (let i = 0; i < w; i++) {
+                const top = i;
+                const bottom = (h - 1) * w + i;
+                outData[top * 4] = 128; outData[top * 4 + 1] = 128; outData[top * 4 + 2] = 255;
+                outData[bottom * 4] = 128; outData[bottom * 4 + 1] = 128; outData[bottom * 4 + 2] = 255;
+            }
+            for (let i = 0; i < h; i++) {
+                const left = i * w;
+                const right = i * w + w - 1;
+                outData[left * 4] = 128; outData[left * 4 + 1] = 128; outData[left * 4 + 2] = 255;
+                outData[right * 4] = 128; outData[right * 4 + 1] = 128; outData[right * 4 + 2] = 255;
+            }
+            
+            return new ImageData(outData, w, h);
+        }
+        
+        // Generate all PBR maps
+        function generateAllMaps(baseImgData, saturation, roughnessVal, metallicVal, normalStrength, invertGreen, smallAmt, medAmt, largeAmt, blurAmount) {
+            const w = baseImgData.width, h = baseImgData.height;
+            const src = baseImgData.data;
+            
+            const albedoData = new Uint8ClampedArray(w * h * 4);
+            const roughnessData = new Uint8ClampedArray(w * h * 4);
+            const metallicData = new Uint8ClampedArray(w * h * 4);
+            const aoData = new Uint8ClampedArray(w * h * 4);
+            
+            for (let i = 0; i < w * h; i++) {
+                let r = src[i * 4];
+                let g = src[i * 4 + 1];
+                let b = src[i * 4 + 2];
+                const gray = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                r = gray + saturation * (r - gray);
+                g = gray + saturation * (g - gray);
+                b = gray + saturation * (b - gray);
+                albedoData[i * 4] = Math.min(255, Math.max(0, r));
+                albedoData[i * 4 + 1] = Math.min(255, Math.max(0, g));
+                albedoData[i * 4 + 2] = Math.min(255, Math.max(0, b));
+                albedoData[i * 4 + 3] = 255;
+                
+                const lum = (src[i * 4] * 0.299 + src[i * 4 + 1] * 0.587 + src[i * 4 + 2] * 0.114) / 255;
+                let rough = (1 - lum) * roughnessVal;
+                const shineBoost = parseFloat(shineSlider.value);
+                rough = Math.min(1, Math.max(0.05, rough + (1 - shineBoost) * 0.15));
+                const roughByte = Math.floor(rough * 255);
+                roughnessData[i * 4] = roughByte;
+                roughnessData[i * 4 + 1] = roughByte;
+                roughnessData[i * 4 + 2] = roughByte;
+                roughnessData[i * 4 + 3] = 255;
+                
+                let metal = (1 - lum) * metallicVal;
+                metal = Math.min(1, Math.max(0, metal));
+                const metalByte = Math.floor(metal * 255);
+                metallicData[i * 4] = metalByte;
+                metallicData[i * 4 + 1] = metalByte;
+                metallicData[i * 4 + 2] = metalByte;
+                metallicData[i * 4 + 3] = 255;
+                
+                let ao = Math.pow(lum, 1.3);
+                ao = Math.min(1, Math.max(0.25, ao));
+                const aoByte = Math.floor(ao * 255);
+                aoData[i * 4] = aoByte;
+                aoData[i * 4 + 1] = aoByte;
+                aoData[i * 4 + 2] = aoByte;
+                aoData[i * 4 + 3] = 255;
+            }
+            
+            const normalImgData = generateNormalMap(baseImgData, normalStrength, invertGreen, smallAmt, medAmt, largeAmt, blurAmount);
+            
+            return {
+                albedo: new ImageData(albedoData, w, h),
+                roughness: new ImageData(roughnessData, w, h),
+                metallic: new ImageData(metallicData, w, h),
+                normal: normalImgData,
+                ao: new ImageData(aoData, w, h)
+            };
+        }
+        
+        // Convert ImageData to Texture and update material
+        function updateMaterialPreview() {
+            if (!originalImageData) {
+                statusDiv.innerHTML = "⚠️ Please load an image first.";
+                return;
+            }
+            
+            const maps = generateAllMaps(
+                originalImageData,
+                parseFloat(satSlider.value),
+                parseFloat(roughSlider.value),
+                parseFloat(metallicSlider.value),
+                parseFloat(normalStrengthSlider.value),
+                invertGreenCheck.checked,
+                parseFloat(smallDetailSlider.value),
+                parseFloat(mediumDetailSlider.value),
+                parseFloat(largeDetailSlider.value),
+                parseFloat(blurSlider.value)
+            );
+            
+            currentGeneratedMaps = maps;
+            
+            const albedoTex = new THREE.CanvasTexture(imageDataToCanvas(maps.albedo));
+            const roughTex = new THREE.CanvasTexture(imageDataToCanvas(maps.roughness));
+            const metalTex = new THREE.CanvasTexture(imageDataToCanvas(maps.metallic));
+            const normalTex = new THREE.CanvasTexture(imageDataToCanvas(maps.normal));
+            const aoTex = new THREE.CanvasTexture(imageDataToCanvas(maps.ao));
+            
+            albedoTex.wrapS = THREE.RepeatWrapping;
+            albedoTex.wrapT = THREE.RepeatWrapping;
+            roughTex.wrapS = THREE.RepeatWrapping;
+            metalTex.wrapS = THREE.RepeatWrapping;
+            normalTex.wrapS = THREE.RepeatWrapping;
+            aoTex.wrapS = THREE.RepeatWrapping;
+            
+            const material = new THREE.MeshStandardMaterial({
+                map: albedoTex,
+                roughnessMap: roughTex,
+                roughness: 1.0,
+                metalnessMap: metalTex,
+                metalness: 1.0,
+                normalMap: normalTex,
+                aoMap: aoTex,
+                aoMapIntensity: 0.85,
+                normalScale: new THREE.Vector2(1, 1)
+            });
+            
+            createPreviewMesh(material);
+            statusDiv.innerHTML = `✅ Material updated | ${originalImageData.width}x${originalImageData.height}`;
+        }
+        
+        function imageDataToCanvas(imgData) {
+            const canvas = document.createElement('canvas');
+            canvas.width = imgData.width;
+            canvas.height = imgData.height;
+            const ctx = canvas.getContext('2d');
+            ctx.putImageData(imgData, 0, 0);
+            return canvas;
+        }
+        
+        // Download all maps as PNG
+        function downloadAllMaps() {
+            if (!currentGeneratedMaps) {
+                statusDiv.innerHTML = "❌ No generated maps. Click 'Generate Materials' first.";
+                return;
+            }
+            const maps = currentGeneratedMaps;
+            const names = ['albedo', 'roughness', 'metallic', 'normal', 'ao'];
+            names.forEach(name => {
+                const imgData = maps[name];
+                const canvas = imageDataToCanvas(imgData);
+                const link = document.createElement('a');
+                link.download = `pbr_${name}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            });
+            statusDiv.innerHTML = "✅ All textures downloaded!";
+        }
+        
+        // Event handlers
+        browseBtn.onclick = () => fileInput.click();
+        fileInput.onchange = async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            statusDiv.innerHTML = "⏳ Loading image...";
+            try {
+                const { imgData, originalWidth, originalHeight } = await loadImageAndGetData(file);
+                originalImageData = imgData;
+                statusDiv.innerHTML = `📸 Loaded ${originalWidth}x${originalHeight} → processing at ${imgData.width}x${imgData.height}`;
+                updateMaterialPreview();
+            } catch (err) {
+                console.error(err);
+                statusDiv.innerHTML = "❌ Failed to load image.";
+            }
+        };
+        
+        generateBtn.onclick = () => {
+            if (originalImageData) updateMaterialPreview();
+            else statusDiv.innerHTML = "❌ Load a texture first!";
+        };
+        
+        downloadAllBtn.onclick = downloadAllMaps;
+        
+        // Attach real-time updates to sliders
+        const allSliders = [satSlider, roughSlider, shineSlider, metallicSlider, normalStrengthSlider, smallDetailSlider, mediumDetailSlider, largeDetailSlider, blurSlider];
+        allSliders.forEach(slider => {
+            slider.addEventListener('input', () => {
+                updateUIValues();
+                if (originalImageData) updateMaterialPreview();
+            });
+        });
+        invertGreenCheck.addEventListener('change', () => {
+            if (originalImageData) updateMaterialPreview();
+        });
+        
+        updateUIValues();
+        
+        // Create default procedural texture as placeholder
+        const defaultCanvas = document.createElement('canvas');
+        defaultCanvas.width = 512;
+        defaultCanvas.height = 512;
+        const ctx = defaultCanvas.getContext('2d');
+        ctx.fillStyle = '#5a6e8a';
+        ctx.fillRect(0, 0, 512, 512);
+        ctx.fillStyle = '#c9ae7a';
+        for (let i = 0; i < 300; i++) {
+            ctx.fillRect(Math.random() * 512, Math.random() * 512, 6, 6);
+        }
+        ctx.strokeStyle = '#ffaa66';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(50, 50, 412, 412);
+        const defaultImg = new Image();
+        defaultImg.onload = () => {
+            const canvas2 = document.createElement('canvas');
+            canvas2.width = 512;
+            canvas2.height = 512;
+            const ctx2 = canvas2.getContext('2d');
+            ctx2.drawImage(defaultImg, 0, 0, 512, 512);
+            originalImageData = ctx2.getImageData(0, 0, 512, 512);
+            updateMaterialPreview();
+            statusDiv.innerHTML = "✨ Default texture loaded. Upload your own!";
+        };
+        defaultImg.src = defaultCanvas.toDataURL();
+        
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+        
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+        
+        console.log("PBR Generator Ready, Three.js version");
+    </script>
+</body>
+</html>
